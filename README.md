@@ -1,114 +1,113 @@
-
 # scindex
 
-**Strategic Convergence Index for Inter-Rater Reliability**
+## Strategic Convergence Index for Inter-Rater Reliability
 
-`scindex` is an R package for analysing inter-rater reliability in binary classification tasks involving two or more raters.
+[CRAN package](https://CRAN.R-project.org/package=scindex) |
+[CRAN check results](https://cran.r-project.org/web/checks/check_results_scindex.html) |
+[GPL-3 licence](https://www.gnu.org/licenses/gpl-3.0.html)
 
-The package combines classical agreement coefficients with signal detection theory (SDT) estimates of rater-specific decision criteria.
+## Overview
 
-It computes Cohen's kappa for two raters and Fleiss' kappa for multiple raters. When reference classifications are available, it also estimates hit rates, false-alarm rates, sensitivity, specificity, decision thresholds, and the Strategic Convergence Index (SCI).
+`scindex` is an R package for inter-rater reliability analysis
+in binary classification tasks within a signal detection-theoretic
+(SDT) framework.
 
-SCI is a model-based summary of convergence in raters' decision thresholds. It complements agreement coefficients by describing a property of the decision structure underlying observed classifications.
+The package implements the Strategic Convergence Index (SCI),
+a model-based index of convergence in estimated rater-specific
+decision criteria. SCI complements classical agreement coefficients
+by quantifying dispersion in estimated decision criteria under
+an explicit SDT model of categorical judgement.
 
-**Version:** 0.1.0  
-**CRAN:** https://cran.r-project.org/package=scindex  
-**R version:** 4.1.0 or later
+The package automatically computes Cohen's kappa for two raters
+and Fleiss' kappa for three or more raters. When ground-truth
+labels are available, it also estimates rater-specific SDT
+decision criteria and computes SCI.
+
+This documentation describes version 0.1.1.
 
 ## Installation
 
-Install the released package from CRAN:
+Install the version currently available on CRAN:
 
 ```r
 install.packages("scindex")
+```
+
+Load the package:
+
+```r
 library(scindex)
 ```
 
-## Statistical framework
-
-In binary rating tasks, agreement coefficients summarise concordance between observed classifications. Their values depend on the marginal response distributions and may change with case prevalence.
-
-Within an SDT framework, each rater's binary classification is represented as a decision based on latent evidence and an individual decision threshold.
-
-The distinction between these quantities is central to the package:
-
-- Agreement concerns the correspondence between observed categorical responses.
-- Threshold alignment concerns the dispersion of raters' estimated decision criteria.
-
-When reference classifications are available, `scindex` estimates each rater's decision threshold from the corresponding hit rate and false-alarm rate.
-
-The threshold estimate uses the inverse standard normal cumulative distribution function:
-
-```text
-threshold_i = -0.5 * (z(H_i) + z(F_i))
-```
-
-Here, `H_i` is the hit rate and `F_i` the false-alarm rate for rater `i`. The function `z()` denotes the inverse standard normal cumulative distribution function.
-
-A log-linear correction is applied to avoid infinite transformed values when observed rates are zero or one.
-
-Threshold estimates are expressed on the centred SDT criterion scale.
-
-## Strategic Convergence Index
-
-SCI summarises the dispersion of rater-specific decision thresholds relative to a reference variance:
-
-```text
-SCI = 1 - Var(thresholds) / Var_ref
-```
-
-Here:
-
-- `Var(thresholds)` is the variance of estimated rater-specific decision thresholds.
-- `Var_ref` is the reference variance used for normalisation.
-
-SCI approaches one as estimated thresholds converge.
-
-The index describes alignment in decision criteria under the specified SDT model. It is not an alternative chance-corrected agreement coefficient and does not directly measure diagnostic accuracy.
-
-The reference variance can be specified through the `variance_bounds` argument. When this argument is omitted, the package derives the bounds from the estimated thresholds.
-
-The choice of reference bounds is relevant to the numerical interpretation of SCI and should be documented when reporting results.
-
-## Main function
-
-The principal function is `scindex()`:
+Check the installed version:
 
 ```r
-scindex(
-  data,
-  item,
-  rater,
-  rating,
-  truth = NULL,
-  positive = 1,
-  variance_bounds = NULL
-)
+packageVersion("scindex")
 ```
 
-The arguments are:
+## Main features
 
-| Argument | Description |
+- Cohen's kappa for two raters.
+- Fleiss' kappa for multiple raters.
+- Estimation of rater-specific SDT decision criteria.
+- Log-linearly corrected hit rates and false-alarm rates.
+- Empirical sensitivity, specificity, and classification accuracy.
+- Strategic Convergence Index computation.
+- Empirical or user-specified reference bounds for SCI normalisation.
+- Support for incomplete rating panels under explicit input requirements.
+- Structured print and summary methods.
+- Two simulated datasets for methodological illustration.
+
+## Data requirements
+
+Data must be supplied in long format, with one row per observed
+item-rater combination.
+
+The analysis uses the following variables:
+
+| Variable | Description |
 |---|---|
-| `data` | Data frame containing the ratings. |
-| `item` | Column identifying the rated item or case. |
-| `rater` | Column identifying the rater. |
-| `rating` | Column containing the binary classification. |
-| `truth` | Optional column containing reference classifications. |
-| `positive` | Value identifying the positive class; defaults to 1. |
-| `variance_bounds` | Optional lower and upper bounds used to define the reference variance for SCI. |
+| `item` | Item or case identifier |
+| `rater` | Rater identifier |
+| `rating` | Binary classification assigned by the rater |
+| `truth` | Optional binary ground-truth classification |
 
-Column names are supplied without quotation marks.
+Column names are user-defined and supplied as unquoted arguments
+to `scindex()`.
 
-The current version supports binary ratings.
+At least two raters and exactly two observed rating categories
+are required.
 
-## Example 1: Two raters
+When ground-truth labels are supplied:
 
-The package includes a simulated dataset containing binary classifications from two raters across eight items.
+- Exactly two ground-truth categories must be observed.
+- Ratings and ground-truth labels must use the same category coding.
+- Ground-truth labels must be identical across observations of
+  the same item.
+- Each rater must have observations in both ground-truth categories.
+
+The `positive` argument identifies the positive category and
+defaults to 1.
+
+Missing values are not permitted in the columns used for analysis.
+Duplicate item-rater combinations are not permitted.
+
+Incomplete rating panels may be represented by absent item-rater
+rows. Agreement coefficients are computed using items with complete
+ratings across all raters. SDT decision criteria are estimated
+using all available observations for each rater.
+
+At least one item with complete ratings is required.
+
+When the denominator of the agreement coefficient is zero,
+kappa is undefined and is returned as `NA`.
+
+## Example: two raters
+
+The package includes a simulated dataset containing binary
+classifications from two raters across eight items.
 
 ```r
-library(scindex)
-
 data(scindex_example)
 
 fit <- scindex(
@@ -123,15 +122,27 @@ print(fit)
 summary(fit)
 ```
 
-With two raters, the package computes Cohen's kappa.
+Expected results:
 
-Because the example includes reference classifications, the analysis also estimates SDT decision thresholds and SCI.
+| Statistic | Value |
+|---|---:|
+| Cohen's kappa | 0.500 |
+| Observed agreement | 0.750 |
+| Expected agreement | 0.500 |
+| Threshold variance | 0.000 |
+| SCI | 1.000 |
 
-The fitted object provides the agreement coefficient, its type, threshold estimates, SCI, and associated diagnostic information.
+The two raters have identical estimated SDT decision criteria
+despite differing in observed classification performance.
 
-## Example 2: Multiple raters
+This example illustrates that complete convergence in estimated
+decision criteria can occur in the absence of perfect observed
+agreement or identical discriminative performance.
 
-A second simulated dataset contains classifications from three raters.
+## Example: multiple raters
+
+A second simulated dataset contains classifications from three
+raters across eight items.
 
 ```r
 data(scindex_example_multi)
@@ -144,19 +155,23 @@ fit_multi <- scindex(
   truth = truth
 )
 
-print(fit_multi)
 summary(fit_multi)
 ```
 
-When more than two raters are supplied, `scindex()` computes Fleiss' kappa.
+Expected results with default reference bounds:
 
-Fleiss' kappa and the arithmetic mean of all pairwise Cohen's kappa coefficients are distinct statistics. The multi-rater coefficient returned by `scindex()` should not be described as mean pairwise Cohen's kappa.
+| Statistic | Value |
+|---|---:|
+| Fleiss' kappa | 0.497 |
+| Observed agreement | 0.750 |
+| Expected agreement | 0.503 |
+| Threshold variance | 0.04777 |
+| SCI | 0.857 |
 
-When reference classifications are supplied, the package also estimates rater-specific SDT thresholds and SCI.
+## Analysis without ground truth
 
-## Example 3: Agreement without reference classifications
-
-Agreement can be calculated when reference classifications are unavailable.
+Agreement coefficients can be computed when ground-truth labels
+are unavailable.
 
 ```r
 fit_agreement <- scindex(
@@ -166,130 +181,281 @@ fit_agreement <- scindex(
   rating = rating
 )
 
-print(fit_agreement)
 summary(fit_agreement)
 ```
 
-In this case, the agreement coefficient can be calculated from the observed ratings.
+In this case, SDT decision criteria and SCI are not computed.
 
-SDT threshold estimation and SCI require reference classifications and are not computed when the `truth` argument is omitted.
+## Signal detection-theoretic framework
 
-## Example 4: Specifying reference bounds
+For each rater, hit rates and false-alarm rates are estimated
+using the log-linear correction described by Hautus (1995).
 
-The reference interval for SCI can be supplied explicitly through `variance_bounds`.
+```text
+H_i = (hits_i + 0.5) / (n_signal_i + 1)
+
+F_i = (false_alarms_i + 0.5) / (n_noise_i + 1)
+```
+
+The correction is applied to all classification counts,
+including cases in which the uncorrected proportions are
+already strictly between 0 and 1.
+
+The standardised SDT decision criterion is defined as:
+
+```text
+t_i = -0.5 * [Phi^(-1)(H_i) + Phi^(-1)(F_i)]
+```
+
+where:
+
+- `H_i` is the corrected hit rate for rater i;
+- `F_i` is the corrected false-alarm rate for rater i;
+- `Phi^(-1)` is the inverse standard normal cumulative
+  distribution function.
+
+Under the equal-variance Gaussian SDT model, the criterion
+is expressed in standard deviation units relative to the
+midpoint of the class-conditional evidence distributions.
+
+Negative criterion values indicate a liberal criterion,
+positive values indicate a conservative criterion, and
+zero indicates a criterion located at the midpoint of
+the class-conditional evidence distributions.
+
+Sensitivity, specificity, and accuracy are computed directly
+from the observed classification counts, without applying
+the log-linear correction.
+
+## Strategic Convergence Index
+
+SCI is computed as:
+
+```text
+SCI = max(0, 1 - s_t^2 / V_ref)
+```
+
+where `s_t^2` denotes the sample variance of the estimated
+rater-specific decision criteria and `V_ref` denotes the
+reference variance.
+
+For K raters, the sample variance is:
+
+```text
+s_t^2 = sum((t_i - mean(t))^2, i = 1, ..., K) / (K - 1)
+```
+
+The reference variance is defined as:
+
+```text
+V_ref = (b - a)^2 / 12
+```
+
+where `a` and `b` are the lower and upper limits of the
+reference threshold interval.
+
+This quantity is the variance of a uniform distribution
+over the specified interval. It is not the maximum
+attainable variance of decision criteria within that interval.
+
+SCI ranges from 0 to 1:
+
+- SCI = 1 indicates zero dispersion in estimated decision criteria.
+- Intermediate values indicate dispersion relative to the
+  specified reference variance.
+- SCI = 0 indicates that the observed threshold variance
+  equals or exceeds the reference variance.
+
+## Reference bounds and comparability
+
+By default, the reference interval is symmetric and derived
+from the estimated decision criteria:
+
+```text
+B = max(1, max(abs(t_i)))
+
+Reference interval = [-B, B]
+```
+
+Users may specify fixed reference bounds through the
+`variance_bounds` argument.
 
 ```r
-fit_bounds <- scindex(
+fit_fixed <- scindex(
   data = scindex_example_multi,
   item = item,
   rater = rater,
   rating = rating,
   truth = truth,
-  variance_bounds = c(-4, 5)
+  variance_bounds = c(-3, 3)
 )
 
-print(fit_bounds)
-summary(fit_bounds)
+c(
+  empirical = fit_multi$sci,
+  fixed = fit_fixed$sci
+)
 ```
 
-The interval from -4 to 5 defines a uniform-reference variance:
+Expected results:
 
 ```text
-Var_ref = (5 - (-4))^2 / 12 = 6.75
+empirical     fixed
+0.8566806 0.9840756
 ```
 
-This reference variance is a normalisation constant. It is not the mathematical maximum variance attainable by a bounded variable on that interval.
+The estimated decision criteria, their sample variance,
+and the agreement coefficient remain unchanged.
 
-For studies comparing SCI values across panels or conditions, the reference specification should be kept fixed when the intended interpretation requires a common scale.
+Comparisons across rating panels or conditions should use
+common fixed reference bounds and a common SDT criterion scale.
 
-## Data requirements
+The reference bounds are used exclusively for normalisation
+and do not constrain or truncate the estimated decision criteria.
 
-`scindex` expects ratings in long format, with one row for each item–rater combination.
+The bounds used in this example are illustrative and do not
+constitute a universally recommended reference interval.
 
-The required information includes:
+## Returned objects
 
-- An item identifier.
-- A rater identifier.
-- A binary rating.
+The `scindex()` function returns an object of class
+`scindex_fit` containing the following components:
 
-Reference classifications are optional for agreement analysis but required for SDT threshold estimation and SCI.
+| Component | Description |
+|---|---|
+| `kappa` | Estimated agreement coefficient |
+| `kappa_type` | Type of agreement coefficient |
+| `agreement` | Agreement estimates and diagnostic information |
+| `sci` | Strategic Convergence Index |
+| `thresholds` | Rater-specific SDT estimates |
+| `sdt` | SDT estimates and summary statistics |
+| `threshold_variance` | Sample variance of decision criteria |
+| `n_raters` | Total number of raters |
+| `n_items` | Total number of distinct items |
+| `truth_available` | Indicator of ground-truth availability |
+| `positive` | Original positive category |
+| `call` | Matched function call |
 
-When reference classifications are supplied, they identify the true class of each item and must be compatible with the binary rating structure.
-
-The package standardises the supplied data and returns structured summaries of the available estimates.
-
-## Interpretation and limitations
-
-The statistical interpretation of the results depends on the distinction between agreement and threshold alignment.
-
-**Agreement coefficients**
-
-Cohen's kappa and Fleiss' kappa quantify categorical agreement under their respective definitions. They do not directly establish the accuracy of classifications or the similarity of raters' decision thresholds.
-
-**SDT threshold estimates**
-
-Estimated thresholds depend on the SDT representation of binary classifications and the availability of reference labels.
-
-The transformations used by the package provide centred decision criteria. Their interpretation depends on the assumed evidence scale and model specification.
-
-**SCI**
-
-SCI quantifies convergence in estimated decision thresholds relative to a reference variance.
-
-A high SCI value indicates limited dispersion among the estimated thresholds under the adopted model and normalisation. It does not establish that the raters are accurate or that their classifications are valid.
-
-**Reference classifications**
-
-Without reference classifications, the package does not estimate the SDT thresholds required to calculate SCI.
-
-Inference about decision criteria without known reference labels requires additional assumptions and an assessment of identifiability.
-
-**Scope**
-
-The package is intended for binary inter-rater classification tasks. The available functions do not constitute a general latent-class estimation procedure, a hierarchical SDT model, or a prospective prediction system for future raters.
-
-## Reproducibility
-
-Analyses should report the package version, the number of raters, the definition of the positive class, the availability of reference classifications, and the reference bounds used for SCI.
+These components can be accessed directly:
 
 ```r
-packageVersion("scindex")
-sessionInfo()
+fit$kappa
+fit$sci
+fit$thresholds
+fit$threshold_variance
 ```
 
-The interpretation of a reported kappa coefficient should specify whether it is Cohen's kappa or Fleiss' kappa.
+The number of items used for agreement can be obtained with:
 
-When reporting SCI, the method used to estimate thresholds and the reference variance should also be stated.
+```r
+fit$agreement$n_items
+```
+
+The `print()` and `summary()` methods report this quantity
+when it differs from the total number of items.
+
+## Interpretation
+
+Agreement coefficients and SCI describe complementary
+properties of rating behaviour.
+
+Agreement coefficients quantify observed categorical
+agreement relative to chance expectations. SCI quantifies
+convergence in estimated SDT decision criteria.
+
+A high SCI does not necessarily imply:
+
+- High observed agreement.
+- High classification accuracy.
+- High discriminative ability.
+- Identical classification performance across raters.
+
+SCI is a descriptive, model-based index. Its interpretation
+depends on the SDT assumptions, the quality of the
+ground-truth labels, the available observations, and the
+reference variance used for normalisation.
+
+The index describes dispersion in estimated criteria.
+Sampling variability in these estimates should be considered
+when interpreting results, particularly when raters have
+few observations or unequal numbers of observations.
 
 ## Documentation
 
-Function-level documentation is available in R:
+The complete function documentation is available in R:
 
 ```r
-help("scindex", package = "scindex")
-help("scindex_example", package = "scindex")
-help("scindex_example_multi", package = "scindex")
-help("summary.scindex_fit", package = "scindex")
+?scindex
+?scindex_example
+?scindex_example_multi
 ```
 
-The package reference manual is available on [CRAN](https://cran.r-project.org/package=scindex).
+Package information and reference documentation are available
+on CRAN:
+
+https://CRAN.R-project.org/package=scindex
+
+## Scientific references
+
+### Theoretical foundations and software
+
+Gianeselli, I. (2026). Agreement and alignment in binary rating
+tasks: Strategic convergence as an equilibrium outcome.
+*Educational and Psychological Measurement*.
+https://doi.org/10.1177/00131644261455307
+
+Gianeselli, I. (2026). From agreement to epistemic alignment:
+A signal detection-theoretic model of inter-rater reliability.
+*Educational and Psychological Measurement, 86*(5), 883–908.
+https://doi.org/10.1177/00131644261417643
+
+Gianeselli, I. (2026). A tool for agreement and alignment analysis
+in binary rating tasks: The R package scindex.
+*Applied Psychological Measurement*.
+https://doi.org/10.1177/01466216261465629
+
+### Signal detection theory
+
+DeCarlo, L. T. (1998). Signal detection theory and generalized
+linear models. *Psychological Methods, 3*(2), 186–205.
+https://doi.org/10.1037/1082-989X.3.2.186
+
+Hautus, M. J. (1995). Corrections for extreme proportions and
+their biasing effects on estimated values of d'.
+*Behavior Research Methods, Instruments, & Computers, 27*(1),
+46–51. https://doi.org/10.3758/BF03203619
+
+Macmillan, N. A., & Creelman, C. D. (2005).
+*Detection theory: A user's guide* (2nd ed.).
+Lawrence Erlbaum Associates.
+https://doi.org/10.4324/9781410611147
 
 ## Citation
 
-Gianeselli, I. (2026). A tool for agreement and alignment analysis in binary rating tasks: The R package scindex. *Applied Psychological Measurement*. https://doi.org/10.1177/01466216261465629
+To retrieve the recommended citations for the software and its
+methodological foundations:
 
-## Theoretical background
+```r
+citation("scindex")
+```
 
-Gianeselli, I. (2026). From agreement to epistemic alignment: A signal detection–theoretic model of inter-rater reliability. *Educational and Psychological Measurement, 86*(5), 883–908. https://doi.org/10.1177/00131644261417643
+To obtain the corresponding BibTeX entries:
 
-Gianeselli, I. (2026). Agreement and alignment in binary rating tasks: Strategic convergence as an equilibrium outcome. *Educational and Psychological Measurement*. https://doi.org/10.1177/00131644261455307
+```r
+utils::toBibtex(citation("scindex"))
+```
 
-## Author
+## Author and maintainer
 
-Irene Gianeselli.
+Irene Gianeselli
 
-**Maintainer:** Irene Gianeselli.
+ORCID: https://orcid.org/0000-0002-8689-3035
 
-## Licence
+## Version history
 
-GPL-3.
+See [NEWS.md](NEWS.md) for a detailed description of changes
+between package versions.
+
+## License
+
+The package is distributed under the GNU General Public
+License, version 3 (GPL-3).
